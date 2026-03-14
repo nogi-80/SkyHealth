@@ -1,0 +1,33 @@
+package com.ginof2006.skyhealth.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val primaryLight = Color(0xFF2BBDEE)
+val onPrimaryLight = Color(0xFFFFFFFF)
+val primaryContainerLight = Color(0xFFD9F5FD)
+val onPrimaryContainerLight = Color(0xFF083544)
+val secondaryLight = Color(0xFF69CFEF)
+val onSecondaryLight = Color(0xFF073340)
+val surfaceLight = Color(0xFFFFFFFF)
+val surfaceVariantLight = Color(0xFFF6F7F8)
+val backgroundLight = Color(0xFFF6F7F8)
+val onBackgroundLight = Color(0xFF102129)
+val onSurfaceLight = Color(0xFF102129)
+val onSurfaceVariantLight = Color(0xFF5D6B73)
+val outlineLight = Color(0xFFD7E0E5)
+val errorLight = Color(0xFFB3261E)
+
+val primaryDark = Color(0xFF2BBDEE)
+val onPrimaryDark = Color(0xFF06212B)
+val primaryContainerDark = Color(0xFF123946)
+val onPrimaryContainerDark = Color(0xFFD9F5FD)
+val secondaryDark = Color(0xFF80D9F2)
+val onSecondaryDark = Color(0xFF0A2B35)
+val surfaceDark = Color(0xFF15242A)
+val surfaceVariantDark = Color(0xFF1A2D33)
+val backgroundDark = Color(0xFF101D22)
+val onBackgroundDark = Color(0xFFF2FAFD)
+val onSurfaceDark = Color(0xFFF2FAFD)
+val onSurfaceVariantDark = Color(0xFFB6C9D0)
+val outlineDark = Color(0xFF294048)
+val errorDark = Color(0xFFFFB4AB)

@@ -1,0 +1,129 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function currentUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserExists() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserRole() {
+      return currentUserExists()
+        ? currentUserDoc().data.role
+        : "";
+    }
+
+    function isAdmin() {
+      return isSignedIn() && currentUserRole() in ["admin", "administrador"];
+    }
+
+    function isDoctor() {
+      return isSignedIn() && currentUserRole() in ["doctor", "medico"];
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAssignedDoctorForSpecialty(specialtyId) {
+      return isDoctor()
+        && get(/databases/$(database)/documents/specialties/$(specialtyId)).data.doctorEmail
+            == request.auth.token.email;
+    }
+
+    function isAssignedDoctorForAppointment(appointmentId) {
+      let appointmentPath = /databases/$(database)/documents/appointments/$(appointmentId);
+      let appointment = get(appointmentPath);
+      return exists(appointmentPath)
+        && isAssignedDoctorForSpecialty(appointment.data.specialtyId);
+    }
+
+    function patientOwnsAppointment() {
+      return request.resource.data.userId == request.auth.uid;
+    }
+
+    function validNotificationUpdate() {
+      return request.resource.data.diff(resource.data).changedKeys().hasOnly(["read"])
+        && request.resource.data.read is bool
+        && request.resource.data.targetUserId == resource.data.targetUserId
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.title == resource.data.title
+        && request.resource.data.message == resource.data.message
+        && request.resource.data.appointmentId == resource.data.appointmentId
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    match /users/{userId} {
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == request.auth.uid;
+      allow read: if isOwner(userId) || isAdmin();
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /specialties/{specialtyId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+
+      match /slots/{slotId} {
+        allow read: if isSignedIn();
+        allow create, delete: if isAdmin();
+        allow update: if isAdmin()
+          || isAssignedDoctorForSpecialty(specialtyId);
+      }
+    }
+
+    match /appointments/{appointmentId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid)
+        || isAssignedDoctorForSpecialty(resource.data.specialtyId);
+
+      allow create: if isSignedIn()
+        && patientOwnsAppointment();
+
+      allow update: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId)
+        || isAssignedDoctorForSpecialty(resource.data.specialtyId);
+
+      allow delete: if isAdmin();
+    }
+
+    match /medicalPasses/{medicalPassId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid)
+        || isAssignedDoctorForAppointment(resource.data.appointmentId);
+
+      allow create: if isAdmin()
+        || (isSignedIn() && request.resource.data.userId == request.auth.uid);
+
+      allow update: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId)
+        || isAssignedDoctorForAppointment(resource.data.appointmentId);
+
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.targetUserId == request.auth.uid);
+
+      allow create: if isAdmin();
+
+      allow update: if isSignedIn()
+        && resource.data.targetUserId == request.auth.uid
+        && validNotificationUpdate();
+
+      allow delete: if isAdmin();
+    }
+  }
+}
